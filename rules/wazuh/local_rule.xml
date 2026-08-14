@@ -1,0 +1,79 @@
+<group name="sigma_rules,attack_detection,">
+
+  <!-- 100101: Syscheck/FIM phát hiện webshell tạo mới/sửa đổi trong uploads -->
+  <rule id="100101" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/var/www/html/uploads/.*(\.php|\.phtml|\.php5)$</field>
+    <field name="syscheck.event" type="pcre2">^(added|modified)$</field>
+    <description>PHP Webshell Created In Public Upload Directory</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 100102: Web Access Log phát hiện chạy lệnh webshell qua CLI -->
+  <rule id="100102" level="12">
+    <if_group>web,accesslog</if_group>
+    <field name="url" type="pcre2">/uploads/(shell157\.php|reverse\.php|.*\.php)\?.*cmd=</field>
+    <field name="http.user_agent" type="pcre2">(?i)(python\-requests|curl|wget)</field>
+    <description>Command Execution Through PHP Webshell Over HTTP</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 100103: Auditd phát hiện sudo find -exec leo quyền -->
+  <rule id="100103" level="14">
+    <if_group>audit</if_group>
+    <field name="audit.exe" type="pcre2">^/(usr/)?bin/sudo$</field>
+    <field name="audit.command" type="pcre2">find.*-exec.*(/bin/sh|/bin/bash|sh\s+-c|/etc/passwd|/etc/cron\.d/|/var/log/)</field>
+    <description>Sudo Find GTFOBins Privilege Escalation</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 100104: Auditd phát hiện tạo Cron persistence -->
+  <rule id="100104" level="13">
+    <if_group>audit</if_group>
+    <field name="audit.command" type="pcre2">(echo|tee|sh\s+-c|bash\s+-c|find).*(\/etc\/cron\.d\/|\/etc\/crontab|\/var\/spool\/cron\/)</field>
+    <description>Suspicious Cron Persistence Created By Shell Or Find</description>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 100105: Auditd phát hiện tạo tài khoản root trái phép -->
+  <rule id="100105" level="15">
+    <if_group>audit</if_group>
+    <field name="audit.command" type="pcre2">(/etc/passwd|/usr/sbin/useradd|/usr/sbin/adduser).*(hacker_hoang_tu|:0:0:|\-\-uid\s+0|\-u\s+0)</field>
+    <description>Suspicious Local Root Account Added To Etc Passwd</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 100106: Auditd phát hiện nén trích xuất file nhạy cảm -->
+  <rule id="100106" level="13">
+    <if_group>audit</if_group>
+    <field name="audit.exe" type="pcre2">/(tar|zip|7z|gzip)$</field>
+    <field name="audit.command" type="pcre2">(/etc/passwd|/etc/shadow).*(/var/www/html/uploads/|data_exfil_tu\.tar\.gz|data_exfil_hoang_tu\.tar\.gz)</field>
+    <description>Sensitive Linux Credential Files Archived Into Web Directory</description>
+    <mitre>
+      <id>T1560.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 100107: Auditd phát hiện can thiệp, xóa log hệ thống -->
+  <rule id="100107" level="12">
+    <if_group>audit</if_group>
+    <field name="audit.command" type="pcre2">(sed\s+-i|truncate|>\s*/var/log/|ln\s+-sf\s+/dev/null|rm\s+-f|shred).*(/var/log/(nginx/(access|error)\.log|auth\.log|syslog)|/var/log/)</field>
+    <description>Linux Web Or Authentication Log Tampering</description>
+    <mitre>
+      <id>T1070.002</id>
+    </mitre>
+  </rule>
+
+</group>

@@ -1,0 +1,36 @@
+title: PHP Webshell Created In Public Upload Directory
+id: 1a0a9f0e-e9a8-4f67-a7c5-20c41f019d6a
+status: experimental
+description: Detects a new PHP file created in the public web upload directory, which may indicate a successfully uploaded webshell.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1190/
+tags:
+  - attack.initial_access
+  - attack.t1190
+logsource:
+  product: linux
+  service: wazuh_fim
+  definition: Requires Wazuh File Integrity Monitoring events normalized with syscheck.path and syscheck.event fields.
+detection:
+  selection_path:
+    syscheck.path|startswith: /var/www/html/uploads/
+    syscheck.path|endswith:
+      - .php
+      - .phtml
+      - .php5
+  selection_event:
+    syscheck.event:
+      - added
+      - modified
+  condition: selection_path and selection_event
+fields:
+  - agent.name
+  - syscheck.path
+  - syscheck.event
+  - syscheck.md5_after
+  - syscheck.sha256_after
+falsepositives:
+  - Authorized deployment of PHP application files by administrators
+level: high

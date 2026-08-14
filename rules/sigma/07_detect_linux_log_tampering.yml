@@ -1,0 +1,41 @@
+title: Linux Web Or Authentication Log Tampering
+id: 6308876b-9089-478f-af48-1de1f588d00e
+status: experimental
+description: Detects commands used to delete selected log lines, truncate logs, or redirect log files to /dev/null.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1070/002/
+tags:
+  - attack.defense_evasion
+  - attack.t1070.002
+logsource:
+  product: linux
+  service: auditd
+  definition: Requires Auditd process execution events with exe and command_line fields.
+detection:
+  selection_log:
+    command_line|contains:
+      - /var/log/nginx/access.log
+      - /var/log/nginx/error.log
+      - /var/log/auth.log
+      - /var/log/syslog
+  selection_action:
+    command_line|contains:
+      - sed -i
+      - truncate
+      - '> /var/log/'
+      - '>/var/log/'
+      - ln -sf /dev/null
+      - rm -f
+      - shred
+  condition: selection_log and selection_action
+fields:
+  - host
+  - user
+  - uid
+  - exe
+  - command_line
+falsepositives:
+  - Authorized log rotation or emergency log cleanup
+level: critical

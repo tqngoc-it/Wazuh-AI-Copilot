@@ -1,0 +1,46 @@
+title: Suspicious Cron Persistence Created By Shell Or Find
+id: 9f59480c-3d9c-48a9-8cc2-7a63368f5c82
+status: experimental
+description: Detects creation or modification of system Cron configuration through a shell, echo, tee or find process.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1053.003
+logsource:
+  product: linux
+  service: auditd
+  definition: Requires Auditd file or process events with command_line and file_path fields.
+detection:
+  selection_path:
+    file_path|startswith:
+      - /etc/cron.d/
+      - /var/spool/cron/
+    file_path|contains:
+      - /etc/crontab
+  selection_command:
+    command_line|contains:
+      - /etc/cron.d/
+      - /etc/crontab
+      - /var/spool/cron/
+  selection_writer:
+    command_line|contains:
+      - echo
+      - tee
+      - sh -c
+      - bash -c
+      - /usr/bin/find
+  condition: (selection_path or selection_command) and selection_writer
+fields:
+  - host
+  - user
+  - uid
+  - exe
+  - command_line
+  - file_path
+falsepositives:
+  - Authorized Cron configuration by system administrators or package managers
+level: high

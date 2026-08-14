@@ -1,0 +1,41 @@
+title: Sensitive Linux Credential Files Archived Into Web Directory
+id: 44dc0156-aa5d-48fc-bc3c-d132275b052e
+status: experimental
+description: Detects archiving of /etc/passwd or /etc/shadow into the public web uploads directory.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1560/
+tags:
+  - attack.collection
+  - attack.t1560
+logsource:
+  product: linux
+  service: auditd
+  definition: Requires Auditd process execution events with exe and command_line fields.
+detection:
+  selection_tool:
+    exe|endswith:
+      - /tar
+      - /zip
+      - /7z
+      - /gzip
+  selection_sensitive:
+    command_line|contains:
+      - /etc/passwd
+      - /etc/shadow
+  selection_destination:
+    command_line|contains:
+      - /var/www/html/uploads/
+      - data_exfil_tu.tar.gz
+      - data_exfil_hoang_tu.tar.gz
+  condition: selection_tool and selection_sensitive and selection_destination
+fields:
+  - host
+  - user
+  - uid
+  - exe
+  - command_line
+falsepositives:
+  - Authorized system backup written to a controlled web directory
+level: critical

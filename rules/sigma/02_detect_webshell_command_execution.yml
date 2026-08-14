@@ -1,0 +1,41 @@
+title: Command Execution Through PHP Webshell Over HTTP
+id: 46e8218c-1eb9-4f43-b708-858de1cf51dd
+status: experimental
+description: Detects HTTP requests to a PHP file in the uploads directory containing a command parameter, especially from Python Requests.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1059/
+tags:
+  - attack.execution
+  - attack.t1059
+logsource:
+  category: webserver
+  product: linux
+  service: nginx
+  definition: Requires Nginx access logs decoded by Wazuh with url and user_agent fields.
+detection:
+  selection_uri:
+    url|contains:
+      - /uploads/shell157.php?cmd=
+      - /uploads/reverse.php?cmd=
+  selection_generic:
+    url|contains|all:
+      - /uploads/
+      - .php
+      - cmd=
+  selection_user_agent:
+    user_agent|contains:
+      - python-requests
+      - curl
+      - wget
+  condition: (selection_uri or selection_generic) and selection_user_agent
+fields:
+  - srcip
+  - url
+  - http_method
+  - user_agent
+  - status
+falsepositives:
+  - Authorized penetration testing in an approved laboratory
+level: critical

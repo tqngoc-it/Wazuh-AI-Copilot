@@ -1,0 +1,37 @@
+title: Suspicious Local Root Account Added To Etc Passwd
+id: 0ea4a871-618f-4ea8-91d6-f155d3970d6d
+status: experimental
+description: Detects direct modification of /etc/passwd that adds a local account with UID 0 or the project-specific backdoor account name.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1136/001/
+tags:
+  - attack.persistence
+  - attack.t1136.001
+logsource:
+  product: linux
+  service: auditd
+  definition: Requires Auditd process events with command_line and file_path fields.
+detection:
+  selection_target:
+    command_line|contains:
+      - /etc/passwd
+      - /usr/sbin/useradd
+      - /usr/sbin/adduser
+  selection_indicator:
+    command_line|contains:
+      - hacker_hoang_tu
+      - ':0:0:'
+      - --uid 0
+      - -u 0
+  condition: selection_target and selection_indicator
+fields:
+  - host
+  - user
+  - uid
+  - exe
+  - command_line
+falsepositives:
+  - Emergency recovery activity performed by an authorized administrator
+level: critical

@@ -1,0 +1,44 @@
+title: Sudo Find GTFOBins Privilege Escalation
+id: a57a8b45-63e8-4b30-a581-5af1be035706
+status: experimental
+description: Detects abuse of sudo with /usr/bin/find and -exec to launch a shell or execute privileged commands.
+author: Nhom 10 - Threat Hunter
+date: 2026-07-21
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+  - https://gtfobins.github.io/gtfobins/find/
+tags:
+  - attack.privilege_escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: auditd
+  definition: Requires Auditd process execution events with exe, command_line, auid and uid fields.
+detection:
+  selection_binary:
+    exe:
+      - /usr/bin/sudo
+      - /bin/sudo
+  selection_find:
+    command_line|contains|all:
+      - /usr/bin/find
+      - -exec
+  selection_payload:
+    command_line|contains:
+      - /bin/sh
+      - /bin/bash
+      - sh -c
+      - /etc/passwd
+      - /etc/cron.d/
+      - /var/log/
+  condition: selection_binary and selection_find and selection_payload
+fields:
+  - host
+  - user
+  - auid
+  - uid
+  - exe
+  - command_line
+falsepositives:
+  - Rare administrative maintenance using sudo find with -exec
+level: critical
